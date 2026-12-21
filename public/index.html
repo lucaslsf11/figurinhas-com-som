@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figurinhas com Som</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔊</text></svg>">
+<style>
+  :root {
+    --bg: #f2f2f2; --card: #ffffff; --texto: #1a1a1a; --suave: #666666; --borda: #dcdcdc;
+    --destaque: #111111; --destaque-hover: #333333; --destaque-claro: #e6e6e6; --sobre-destaque: #ffffff; --erro: #b3261e; --erro-claro: #fbe9e7;
+    --raio: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121212; --card: #1c1c1c; --texto: #ececec; --suave: #a0a0a0; --borda: #333333;
+      --destaque: #f0f0f0; --destaque-hover: #cccccc; --destaque-claro: #2e2e2e; --sobre-destaque: #111111; --erro: #f2b8b5; --erro-claro: #3b1d1b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); }
+  header { max-width: 1040px; margin: 0 auto; padding: 28px 20px 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--suave); }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 12px 20px 48px; display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio); padding: 20px; }
+  .pilha { display: grid; gap: 20px; }
+  .passo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--destaque); color: var(--sobre-destaque); font-size: 12px; margin-right: 8px; }
+  label { display: block; font-size: 13px; color: var(--suave); margin-bottom: 4px; }
+  input[type=text], input[type=number], select { width: 100%; padding: 9px 11px; border: 1px solid var(--borda); border-radius: 10px; background: var(--bg); color: var(--texto); font: inherit; }
+  input[type=range] { width: 100%; accent-color: var(--destaque); }
+  .linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; background: var(--destaque); color: var(--sobre-destaque); font-weight: 600; }
+  button:hover:not(:disabled) { background: var(--destaque-hover); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.sec { background: transparent; color: var(--texto); border: 1px solid var(--borda); font-weight: 500; }
+  button.sec:hover:not(:disabled) { background: var(--bg); }
+  button.perigo { background: transparent; color: var(--erro); border: 1px solid var(--borda); font-weight: 500; }
+  .soltar { border: 2px dashed var(--borda); border-radius: var(--raio); padding: 26px; text-align: center; color: var(--suave); cursor: pointer; transition: .15s; }
+  .soltar.sobre, .soltar:hover { border-color: var(--destaque); background: var(--destaque-claro); color: var(--texto); }
+  .soltar strong { color: var(--texto); }
+  video { width: 100%; max-height: 340px; border-radius: 10px; background: #000; display: block; }
+  .previa-img { width: 100%; max-width: 256px; aspect-ratio: 1; display: block; margin: 0 auto;
+    background: repeating-conic-gradient(var(--borda) 0 25%, transparent 0 50%) 0 0 / 20px 20px; border-radius: 12px; }
+  .abas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .abas button { background: transparent; color: var(--texto); border: 1px solid var(--borda); font-weight: 500; padding: 7px 12px; }
+  .abas button.ativa { background: var(--destaque-claro); border-color: var(--destaque); color: var(--texto); }
+  .msg { padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-top: 12px; }
+  .msg.erro { background: var(--erro-claro); color: var(--erro); }
+  .msg.ok { background: var(--destaque-claro); }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .bolinha { width: 9px; height: 9px; border-radius: 50%; background: #a0a0a0; }
+  .bolinha.on { background: var(--destaque); }
+  .bolinha.qr { background: #e0a400; }
+  .qr img { width: 240px; height: 240px; display: block; margin: 10px auto; background: #fff; border-radius: 10px; padding: 6px; }
+  .suave { color: var(--suave); font-size: 13px; }
+  .oculto { display: none !important; }
+  .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .item { border: 1px solid var(--borda); border-radius: 12px; padding: 6px; text-align: center; font-size: 12px; position: relative; }
+  .item img { width: 100%; aspect-ratio: 1; display: block; }
+  .item .mini { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+  .item .mini button { padding: 3px 7px; font-size: 12px; }
+  .grava { display: flex; gap: 10px; align-items: center; }
+  .rec { width: 10px; height: 10px; border-radius: 50%; background: var(--erro); animation: pisca 1s infinite; }
+  @keyframes pisca { 50% { opacity: .2; } }
+  ol.passos { padding-left: 18px; margin: 8px 0 0; font-size: 14px; }
+  ol.passos li { margin-bottom: 4px; }
+  .linha-tempo { position: relative; height: 34px; margin-top: 14px; background: var(--bg); border: 1px solid var(--borda); border-radius: 8px; cursor: pointer; touch-action: none; user-select: none; }
+  .selecao { position: absolute; top: 0; bottom: 0; background: var(--destaque-claro); border-top: 2px solid var(--destaque); border-bottom: 2px solid var(--destaque); cursor: grab; }
+  .selecao:active { cursor: grabbing; }
+  .alca { position: absolute; top: -4px; bottom: -4px; width: 12px; margin-left: -6px; background: var(--destaque); border-radius: 4px; cursor: ew-resize; z-index: 2; }
+  .alca::after { content: ""; position: absolute; left: 5px; top: 30%; bottom: 30%; width: 2px; background: var(--sobre-destaque); opacity: .6; }
+  .cursor { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: #e53935; pointer-events: none; z-index: 3; }
+  .escala { display: flex; justify-content: space-between; font-size: 12px; color: var(--suave); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .duracao-trecho { padding: 9px 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* simulação do chat */
+  .celular { width: 100%; max-width: 360px; margin: 0 auto; border-radius: 22px; overflow: hidden; border: 6px solid #000; background: #0b141a; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+  .chat-topo { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #1f2c33; color: #e9edef; }
+  .chat-voltar { font-size: 24px; line-height: 1; color: #aebac1; }
+  .chat-avatar { width: 34px; height: 34px; border-radius: 50%; background: #54656f; display: grid; place-items: center; font-weight: 700; color: #fff; }
+  .chat-nome { display: flex; flex-direction: column; line-height: 1.2; }
+  .chat-nome small { color: #8696a0; font-size: 12px; }
+  .chat-corpo { min-height: 380px; padding: 12px 10px 16px; display: flex; flex-direction: column; gap: 6px;
+    background-color: #0b141a; background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px); background-size: 18px 18px; }
+  .chat-data { align-self: center; background: #1f2c33; color: #8696a0; font-size: 11px; padding: 4px 10px; border-radius: 8px; margin-bottom: 6px; }
+  .bolha { max-width: 78%; padding: 6px 9px 8px; border-radius: 8px; font-size: 14px; color: #e9edef; position: relative; }
+  .bolha.recebida { align-self: flex-start; background: #202c33; border-top-left-radius: 0; }
+  .bolha.enviada { align-self: flex-end; background: #3b4a54; border-top-right-radius: 0; }
+  .hora { font-size: 11px; color: #8696a0; margin-left: 8px; float: right; margin-top: 6px; }
+  .vistos { font-size: 11px; color: #53bdeb; letter-spacing: -3px; margin-right: 3px; }
+  .bolha .vistos { float: right; margin-top: 6px; margin-left: 3px; }
+  .figurinha-chat { align-self: flex-end; position: relative; width: 190px; height: 190px; margin: 2px 0 4px; }
+  .figurinha-chat img { width: 100%; height: 100%; display: block; }
+  .hora-figurinha { position: absolute; right: 4px; bottom: 4px; background: rgba(11,20,26,.6); color: #e9edef; font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+  .hora-figurinha .vistos { margin-right: 0; }
+  .chat-som { position: absolute; left: 4px; bottom: 4px; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: rgba(11,20,26,.7); font-size: 13px; line-height: 26px; color: #fff; }
+  .chat-som:hover:not(:disabled) { background: rgba(11,20,26,.9); }
+  .chat-rodape { padding: 8px 10px; background: #0b141a; }
+  .chat-campo { display: block; background: #2a3942; color: #8696a0; border-radius: 20px; padding: 9px 14px; font-size: 14px; }
+  /* editor de recorte */
+  .subtitulo { font-size: 14px; margin: 18px 0 8px; }
+  .recorte-grade { display: grid; grid-template-columns: 1fr 170px; gap: 16px; align-items: start; }
+  @media (max-width: 600px) { .recorte-grade { grid-template-columns: 1fr; } }
+  .area-recorte { position: relative; overflow: hidden; border-radius: 10px; background: #000; touch-action: none; user-select: none; cursor: crosshair; }
+  .area-recorte canvas { display: block; width: 100%; height: auto; }
+  .caixa-recorte { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0,0,0,.6); cursor: move;
+    background-image: linear-gradient(rgba(255,255,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.25) 1px, transparent 1px);
+    background-size: 33.333% 33.333%; background-position: -1px -1px; }
+  .puxador { position: absolute; width: 14px; height: 14px; background: #fff; border: 1px solid #000; border-radius: 3px; }
+  .puxador[data-p=nw] { left: -8px; top: -8px; cursor: nwse-resize; }
+  .puxador[data-p=n]  { left: calc(50% - 7px); top: -8px; cursor: ns-resize; }
+  .puxador[data-p=ne] { right: -8px; top: -8px; cursor: nesw-resize; }
+  .puxador[data-p=e]  { right: -8px; top: calc(50% - 7px); cursor: ew-resize; }
+  .puxador[data-p=se] { right: -8px; bottom: -8px; cursor: nwse-resize; }
+  .puxador[data-p=s]  { left: calc(50% - 7px); bottom: -8px; cursor: ns-resize; }
+  .puxador[data-p=sw] { left: -8px; bottom: -8px; cursor: nesw-resize; }
+  .puxador[data-p=w]  { left: -8px; top: calc(50% - 7px); cursor: ew-resize; }
+  .recorte-resultado { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .recorte-resultado canvas { width: 160px; height: 160px; border-radius: 10px; background: #0b141a; }
+  button.ativa-prop { background: var(--destaque-claro); border-color: var(--destaque); }
+  .valor { float: right; color: var(--texto); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔊 Figurinhas com Som <small>Crie figurinhas animadas que tocam áudio no WhatsApp</small></h1>
+  <div class="status"><span class="bolinha" id="bolinha"></span><span id="txtStatus">Verificando…</span></div>
+</header>
+
+<main>
+  <div class="pilha">
+    <!-- 1. Mídia -->
+    <section class="card">
+      <h2><span class="passo">1</span>Escolha o vídeo, GIF ou imagem</h2>
+      <div class="soltar" id="soltarMidia">
+        <strong>Clique ou arraste um arquivo aqui</strong><br>
+        <span class="suave">MP4, MOV, WEBM, GIF, PNG, JPG…</span>
+      </div>
+      <input type="file" id="arqMidia" accept="video/*,image/*,.gif" class="oculto">
+      <div id="blocoMidia" class="oculto">
+        <video id="video" controls playsinline></video>
+        <img id="imagem" class="previa-img oculto" alt="">
+        <div id="cortador">
+          <div class="linha-tempo" id="linhaTempo" title="Clique para ir até esse ponto; arraste as alças para cortar">
+            <div class="selecao" id="selecao"></div>
+            <div class="alca" id="alcaIni" title="Início"></div>
+            <div class="alca" id="alcaFim" title="Fim"></div>
+            <div class="cursor" id="cursorVideo"></div>
+          </div>
+          <div class="escala"><span>0:00</span><span id="totalVideo">0:00</span></div>
+          <div class="linha">
+            <div><label>Início</label><input type="text" id="txtInicio" inputmode="decimal" placeholder="0:10"></div>
+            <div><label>Fim</label><input type="text" id="txtFim" inputmode="decimal" placeholder="0:15"></div>
+            <div><label>Duração do trecho</label><div class="duracao-trecho" id="vTrecho">5,0 s</div></div>
+          </div>
+          <div class="acoes">
+            <button class="sec" id="marcarIni" type="button">⇤ Início aqui</button>
+            <button class="sec" id="marcarFim" type="button">Fim aqui ⇥</button>
+            <button class="sec" id="tocarTrecho" type="button">▶ Tocar trecho</button>
+          </div>
+          <p class="suave">Pause o vídeo no ponto desejado e use "Início aqui" / "Fim aqui", arraste as alças, ou digite os tempos (ex.: <b>10</b>, <b>1:05</b>, <b>12,5</b>). Máximo de 10 s.</p>
+        </div>
+        <div class="linha">
+          <div>
+            <label>Enquadramento</label>
+            <select id="enquadramento">
+              <option value="encaixar">Encaixar (fundo transparente)</option>
+              <option value="cortar">Cortar no quadrado</option>
+              <option value="esticar">Esticar</option>
+            </select>
+          </div>
+        </div>
+        <p class="suave" id="infoMidia"></p>
+      </div>
+    </section>
+
+    <!-- 2. Som -->
+    <section class="card">
+      <h2><span class="passo">2</span>Escolha o som</h2>
+      <div class="abas" id="abasSom">
+        <button data-aba="video" class="ativa">Som do próprio vídeo</button>
+        <button data-aba="arquivo">Arquivo de áudio</button>
+        <button data-aba="gravar">Gravar no microfone</button>
+      </div>
+      <div data-painel="video"><p class="suave">Usa o áudio do mesmo trecho escolhido acima.</p></div>
+      <div data-painel="arquivo" class="oculto">
+        <div class="soltar" id="soltarSom"><strong>Clique ou arraste um áudio</strong><br><span class="suave">MP3, OGG, M4A, WAV, ou até outro vídeo</span></div>
+        <input type="file" id="arqSom" accept="audio/*,video/*" class="oculto">
+        <div id="blocoSom" class="oculto">
+          <audio id="audioSom" controls style="width:100%;margin-top:10px"></audio>
+          <div class="linha">
+            <div><label>Início do som <span class="valor" id="vInicioSom">0,0 s</span></label>
+              <input type="range" id="inicioSom" min="0" max="0" step="0.1" value="0"></div>
+          </div>
+        </div>
+      </div>
+      <div data-painel="gravar" class="oculto">
+        <div class="grava">
+          <button id="btnGravar" class="sec">🎙️ Começar a gravar</button>
+          <span id="gravando" class="oculto"><span class="rec" style="display:inline-block"></span> gravando <span id="tempoGrav">0</span>s</span>
+        </div>
+        <audio id="audioGravado" controls class="oculto" style="width:100%;margin-top:10px"></audio>
+      </div>
+      <div class="linha">
+        <div><label>Duração do som <span class="valor" id="vDuracaoSom">igual ao vídeo</span></label>
+          <input type="range" id="duracaoSom" min="0" max="10" step="0.5" value="0"></div>
+        <div><label>Volume <span class="valor" id="vVolume">100%</span></label>
+          <input type="range" id="volume" min="0.2" max="3" step="0.1" value="1"></div>
+      </div>
+      <p class="suave">O som toca quando a pessoa toca na figurinha (até 10 s).</p>
+    </section>
+
+    <!-- 3. Gerar -->
+    <section class="card">
+      <h2><span class="passo">3</span>Detalhes e gerar</h2>
+      <div class="linha">
+        <div><label>Emoji</label><input type="text" id="emoji" value="🔊" maxlength="8"></div>
+        <div><label>Nome do pacote</label><input type="text" id="pacote" value="Figurinhas com som" maxlength="60"></div>
+        <div><label>Autor</label><input type="text" id="autor" value="" maxlength="60" placeholder="Seu nome"></div>
+      </div>
+      <div id="editorRecorte" class="oculto">
+        <h3 class="subtitulo">✂ Recortar a imagem</h3>
+        <div class="recorte-grade">
+          <div>
+            <div class="area-recorte" id="areaRecorte">
+              <canvas id="quadroRecorte" width="640" height="360"></canvas>
+              <div class="caixa-recorte" id="caixaRecorte">
+                <div class="puxador" data-p="nw"></div><div class="puxador" data-p="n"></div><div class="puxador" data-p="ne"></div>
+                <div class="puxador" data-p="e"></div><div class="puxador" data-p="se"></div><div class="puxador" data-p="s"></div>
+                <div class="puxador" data-p="sw"></div><div class="puxador" data-p="w"></div>
+              </div>
+            </div>
+            <div class="acoes">
+              <button type="button" class="sec ativa-prop" data-prop="livre">Livre</button>
+              <button type="button" class="sec" data-prop="quadrado">Quadrado</button>
+              <button type="button" class="sec" id="recorteTudo">Imagem inteira</button>
+            </div>
+          </div>
+          <div class="recorte-resultado">
+            <canvas id="previaRecorte" width="160" height="160"></canvas>
+            <span class="suave">Como vai ficar</span>
+          </div>
+        </div>
+        <p class="suave">Arraste a caixa para mover, puxe as bordas ou os cantos para redimensionar, ou clique fora dela para levá-la até lá. A imagem acompanha o vídeo do passo 1.</p>
+      </div>
+      <div class="acoes"><button id="btnGerar" disabled>Gerar figurinha</button></div>
+      <div id="msgGerar"></div>
+      <div id="resultado" class="oculto" style="margin-top:16px">
+        <div class="abas" id="abasPrevia">
+          <button type="button" data-previa="figurinha" class="ativa">Figurinha</button>
+          <button type="button" data-previa="chat">No chat do WhatsApp</button>
+        </div>
+        <div data-painel-previa="figurinha">
+          <img id="previaWebp" class="previa-img" alt="Prévia da figurinha">
+        </div>
+        <div data-painel-previa="chat" class="oculto">
+          <div class="celular">
+            <div class="chat-topo">
+              <span class="chat-voltar">‹</span>
+              <span class="chat-avatar" id="chatAvatar">L</span>
+              <span class="chat-nome"><b id="chatNome">Você</b><small>Mensagem para você</small></span>
+            </div>
+            <div class="chat-corpo" id="chatCorpo">
+              <div class="chat-data">HOJE</div>
+              <div class="bolha recebida">manda aquela figurinha 😂<span class="hora" data-hora="-2"></span></div>
+              <div class="figurinha-chat">
+                <img id="chatWebp" alt="Figurinha no chat">
+                <button type="button" class="chat-som" id="chatSom" title="Tocar som">🔊</button>
+                <span class="hora-figurinha"><span data-hora="0"></span> <span class="vistos">✓✓</span></span>
+              </div>
+              <div class="bolha enviada">kkkkkkk<span class="hora" data-hora="0"></span> <span class="vistos">✓✓</span></div>
+            </div>
+            <div class="chat-rodape"><span class="chat-campo">Mensagem</span></div>
+          </div>
+          <p class="suave" style="text-align:center">Simulação aproximada (o tamanho real varia com o celular). As partes transparentes mostram o fundo do chat.</p>
+        </div>
+        <audio id="previaSom" controls style="width:100%;margin-top:10px"></audio>
+        <p class="suave" id="infoResultado" style="text-align:center"></p>
+        <div class="linha">
+          <div><label>Enviar para (opcional)</label><input type="text" id="numero" placeholder="Vazio = Mensagem para você · ou 5511999999999"></div>
+        </div>
+        <div class="acoes">
+          <button id="btnEnviar">📲 Enviar para o WhatsApp</button>
+          <a id="baixarWebp" download><button class="sec" type="button">Baixar .webp</button></a>
+          <a id="baixarOgg" download><button class="sec" type="button">Baixar .ogg</button></a>
+        </div>
+        <div id="msgEnviar"></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="pilha">
+    <section class="card">
+      <h2>WhatsApp</h2>
+      <div id="painelDesc">
+        <p class="suave">O programa se conecta como um "aparelho conectado" (igual ao WhatsApp Web) para mandar a figurinha para você.</p>
+        <button id="btnConectar">Conectar WhatsApp</button>
+      </div>
+      <p id="painelConectando" class="suave oculto">Conectando ao WhatsApp…</p>
+      <div id="painelQr" class="qr oculto">
+        <img id="imgQr" alt="QR code">
+        <ol class="passos">
+          <li>Abra o WhatsApp no celular</li>
+          <li>Configurações › <b>Dispositivos conectados</b></li>
+          <li><b>Conectar dispositivo</b> e aponte para o código</li>
+        </ol>
+      </div>
+      <div id="painelOn" class="oculto">
+        <p id="txtConta" style="margin:0 0 10px"></p>
+        <button class="perigo" id="btnDesconectar">Desconectar</button>
+      </div>
+      <div id="msgConexao"></div>
+    </section>
+
+    <section class="card">
+      <h2>Depois de enviar</h2>
+      <ol class="passos">
+        <li>No celular, abra <b>Mensagem para você</b> (seu próprio contato)</li>
+        <li>Toque e segure a figurinha › <b>Favoritar</b></li>
+        <li>Pronto: mande pelo painel de figurinhas ⭐ em qualquer conversa</li>
+      </ol>
+      <p class="suave">Quem recebe precisa de um WhatsApp com suporte a figurinhas com som; senão, vê a figurinha sem áudio.</p>
+    </section>
+
+    <section class="card">
+      <h2>Minhas figurinhas</h2>
+      <div class="lista" id="lista"></div>
+      <p class="suave" id="listaVazia">Nenhuma ainda.</p>
+    </section>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (s) => Number(s).toFixed(1).replace('.', ',') + ' s';
+const estado = { midia: null, som: null, gravacao: null, aba: 'video', resultado: null };
+
+async function api(caminho, corpo, opcoes = {}) {
+  const r = await fetch(caminho, {
+    method: corpo === undefined ? 'GET' : 'POST',
+    headers: opcoes.headers || { 'content-type': 'application/json' },
+    body: corpo === undefined ? undefined : (opcoes.bruto ? corpo : JSON.stringify(corpo)),
+  });
+  const dados = await r.json().catch(() => ({ erro: 'Resposta inválida do servidor' }));
+  if (!r.ok) throw new Error(dados.erro || 'Erro');
+  return dados;
+}
+function mensagem(el, texto, tipo = 'erro') {
+  $(el).innerHTML = texto ? `<div class="msg ${tipo}">${texto}</div>` : '';
+}
+async function enviarArquivo(arquivo) {
+  return api('/api/upload', arquivo, { bruto: true, headers: { 'x-nome': encodeURIComponent(arquivo.name || 'gravacao.webm'), 'content-type': 'application/octet-stream' } });
+}
+
+/* ---------- Conexão ---------- */
+async function atualizarStatus() {
+  try {
+    const s = await api('/api/status');
+    const textos = { desconectado: 'Desconectado', conectando: 'Conectando…', aguardando_qr: 'Aguardando leitura do QR', conectado: 'Conectado' };
+    $('txtStatus').textContent = textos[s.estado] || s.estado;
+    $('bolinha').className = 'bolinha' + (s.estado === 'conectado' ? ' on' : s.estado === 'aguardando_qr' ? ' qr' : '');
+    $('painelDesc').classList.toggle('oculto', s.estado !== 'desconectado');
+    $('painelQr').classList.toggle('oculto', s.estado !== 'aguardando_qr');
+    $('painelConectando').classList.toggle('oculto', s.estado !== 'conectando');
+    $('painelOn').classList.toggle('oculto', s.estado !== 'conectado');
+    if (s.qr) $('imgQr').src = s.qr;
+    if (s.conta) $('txtConta').innerHTML = `✔ ${s.conta.nome ? s.conta.nome + ' · ' : ''}+${s.conta.numero}`;
+    mensagem('msgConexao', s.erro || '');
+    estado.conectado = s.estado === 'conectado';
+    atualizarBotoes();
+  } catch {
+    $('txtStatus').textContent = 'Programa fechado';
+    $('bolinha').className = 'bolinha';
+  }
+}
+$('btnConectar').onclick = async () => { $('btnConectar').disabled = true; try { await api('/api/conectar', {}); } catch (e) { mensagem('msgConexao', e.message); } $('btnConectar').disabled = false; atualizarStatus(); };
+// Confirmação dentro da página: 1º clique pede confirmação, 2º clique (em até 3 s) executa.
+function cliqueDuplo(botao, textoConfirmar, acao) {
+  const original = botao.textContent;
+  let armado = null;
+  botao.onclick = async () => {
+    if (!armado) {
+      botao.textContent = textoConfirmar;
+      armado = setTimeout(() => { armado = null; botao.textContent = original; }, 3000);
+      return;
+    }
+    clearTimeout(armado); armado = null;
+    botao.disabled = true;
+    try { await acao(); } finally { botao.disabled = false; botao.textContent = original; }
+  };
+}
+cliqueDuplo($('btnDesconectar'), 'Clique de novo para desconectar', async () => { await api('/api/desconectar', {}); atualizarStatus(); });
+setInterval(atualizarStatus, 2000);
+atualizarStatus();
+
+/* ---------- Mídia ---------- */
+function zonaSoltar(zona, input, aoEscolher) {
+  zona.onclick = () => input.click();
+  input.onchange = () => input.files[0] && aoEscolher(input.files[0]);
+  zona.ondragover = (e) => { e.preventDefault(); zona.classList.add('sobre'); };
+  zona.ondragleave = () => zona.classList.remove('sobre');
+  zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove('sobre'); e.dataTransfer.files[0] && aoEscolher(e.dataTransfer.files[0]); };
+}
+
+zonaSoltar($('soltarMidia'), $('arqMidia'), async (arquivo) => {
+  mensagem('msgGerar', '');
+  $('soltarMidia').innerHTML = '<strong>Enviando ' + arquivo.name + '…</strong>';
+  try {
+    const info = await enviarArquivo(arquivo);
+    estado.midia = info;
+    const url = URL.createObjectURL(arquivo);
+    const ehImg = info.ehImagem;
+    $('video').classList.toggle('oculto', ehImg);
+    $('imagem').classList.toggle('oculto', !ehImg);
+    $('cortador').classList.toggle('oculto', ehImg);
+    if (ehImg) { $('imagem').src = url; $('video').removeAttribute('src'); }
+    else { $('video').src = url; }
+    estado.total = info.duracao || 0;
+    $('totalVideo').textContent = fmtTempo(estado.total);
+    definirTrecho(0, Math.min(5, estado.total || 5));
+    estado.fonteDim = { l: info.largura || 16, a: info.altura || 9 };
+    $('editorRecorte').classList.remove('oculto');
+    if (ehImg) $('imagem').onload = () => { estado.fonteDim = { l: $('imagem').naturalWidth, a: $('imagem').naturalHeight }; ajustarCanvasRecorte(); };
+    definirProporcao('livre');
+    estado.recorte = { x: 0, y: 0, l: 1, a: 1 };
+    ajustarCanvasRecorte();
+    $('blocoMidia').classList.remove('oculto');
+    $('infoMidia').textContent = `${info.nome} · ${info.largura}×${info.altura}` + (info.duracao ? ` · ${fmt(info.duracao)}` : '') + (info.temAudio ? ' · com áudio' : ' · sem áudio');
+    if (!info.temAudio && estado.aba === 'video') trocarAba('arquivo');
+    $('soltarMidia').innerHTML = '<strong>Trocar arquivo</strong><br><span class="suave">' + arquivo.name + '</span>';
+    atualizarRotulos();
+  } catch (e) {
+    $('soltarMidia').innerHTML = '<strong>Clique ou arraste um arquivo aqui</strong>';
+    mensagem('msgGerar', e.message);
+  }
+  atualizarBotoes();
+});
+
+function atualizarRotulos() {
+  $('vInicioSom').textContent = fmt($('inicioSom').value);
+  $('vDuracaoSom').textContent = Number($('duracaoSom').value) ? fmt($('duracaoSom').value) : 'igual ao vídeo';
+  $('vVolume').textContent = Math.round($('volume').value * 100) + '%';
+}
+for (const id of ['inicioSom', 'duracaoSom', 'volume']) $(id).oninput = atualizarRotulos;
+
+/* ---------- Cortador do vídeo ---------- */
+const MAX_TRECHO = 10, MIN_TRECHO = 0.5;
+estado.trecho = { ini: 0, fim: 5 };
+estado.total = 0;
+function fmtTempo(t) {
+  t = Math.max(0, Number(t) || 0);
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return `${m}:${s.toFixed(1).padStart(4, '0')}`.replace('.', ',');
+}
+// aceita "10", "10,5", "1:05", "1:05.3"
+function lerTempo(txt) {
+  const partes = String(txt).trim().replace(',', '.').split(':');
+  if (!partes[0] && partes.length === 1) return NaN;
+  let t = 0;
+  for (const p of partes) { if (p === '' || isNaN(p)) return NaN; t = t * 60 + Number(p); }
+  return t;
+}
+// mexeu: 'ini', 'fim' ou 'ambos' (arrastando a seleção) — define qual lado se ajusta aos limites
+function definirTrecho(ini, fim, mexeu = 'fim') {
+  const total = estado.total || Math.max(fim, MAX_TRECHO);
+  if (mexeu === 'ambos') {
+    const dur = fim - ini;
+    ini = Math.min(Math.max(0, ini), Math.max(0, total - dur));
+    fim = ini + dur;
+  } else {
+    ini = Math.min(Math.max(0, ini), total);
+    fim = Math.min(Math.max(0, fim), total);
+    if (mexeu === 'ini') {
+      if (fim - ini > MAX_TRECHO) fim = ini + MAX_TRECHO;
+      if (fim - ini < MIN_TRECHO) fim = Math.min(total, ini + MIN_TRECHO), ini = Math.max(0, fim - MIN_TRECHO);
+    } else {
+      if (fim - ini > MAX_TRECHO) ini = fim - MAX_TRECHO;
+      if (fim - ini < MIN_TRECHO) ini = Math.max(0, fim - MIN_TRECHO), fim = Math.min(total, ini + MIN_TRECHO);
+    }
+  }
+  estado.trecho = { ini: Math.round(ini * 10) / 10, fim: Math.round(fim * 10) / 10 };
+  desenharTrecho();
+}
+function desenharTrecho() {
+  const { ini, fim } = estado.trecho;
+  const total = estado.total || 1;
+  const pi = (ini / total) * 100, pf = (fim / total) * 100;
+  $('selecao').style.left = pi + '%';
+  $('selecao').style.width = (pf - pi) + '%';
+  $('alcaIni').style.left = pi + '%';
+  $('alcaFim').style.left = pf + '%';
+  if (document.activeElement !== $('txtInicio')) $('txtInicio').value = fmtTempo(ini);
+  if (document.activeElement !== $('txtFim')) $('txtFim').value = fmtTempo(fim);
+  $('vTrecho').textContent = fmt(fim - ini);
+}
+function tempoNoPonto(clientX) {
+  const r = $('linhaTempo').getBoundingClientRect();
+  return Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * (estado.total || 0);
+}
+// arrastar alças, a seleção inteira, ou clicar para posicionar o vídeo
+$('linhaTempo').addEventListener('pointerdown', (e) => {
+  if (!estado.total) return;
+  e.preventDefault();
+  const alvo = e.target.id;
+  const v = $('video');
+  const t0 = tempoNoPonto(e.clientX);
+  const inicial = { ...estado.trecho };
+  let moveu = false;
+  $('linhaTempo').setPointerCapture(e.pointerId);
+  const mover = (ev) => {
+    const t = tempoNoPonto(ev.clientX);
+    moveu = moveu || Math.abs(t - t0) > 0.05;
+    if (alvo === 'alcaIni') { definirTrecho(t, estado.trecho.fim, 'ini'); v.currentTime = estado.trecho.ini; }
+    else if (alvo === 'alcaFim') { definirTrecho(estado.trecho.ini, t, 'fim'); v.currentTime = estado.trecho.fim; }
+    else if (alvo === 'selecao') { definirTrecho(inicial.ini + (t - t0), inicial.fim + (t - t0), 'ambos'); v.currentTime = estado.trecho.ini; }
+    else v.currentTime = t;
+  };
+  const soltar = () => {
+    $('linhaTempo').removeEventListener('pointermove', mover);
+    $('linhaTempo').removeEventListener('pointerup', soltar);
+    if (!moveu && (alvo === 'linhaTempo' || alvo === 'selecao')) v.currentTime = t0;
+  };
+  $('linhaTempo').addEventListener('pointermove', mover);
+  $('linhaTempo').addEventListener('pointerup', soltar);
+});
+function aplicarTexto(campo) {
+  const t = lerTempo($(campo).value);
+  if (!isNaN(t)) {
+    if (campo === 'txtInicio') definirTrecho(t, Math.max(estado.trecho.fim, t + MIN_TRECHO), 'ini');
+    else definirTrecho(Math.min(estado.trecho.ini, t - MIN_TRECHO), t, 'fim');
+    $('video').currentTime = campo === 'txtInicio' ? estado.trecho.ini : estado.trecho.fim;
+  }
+  $(campo).value = fmtTempo(campo === 'txtInicio' ? estado.trecho.ini : estado.trecho.fim);
+}
+for (const campo of ['txtInicio', 'txtFim']) {
+  $(campo).onchange = () => aplicarTexto(campo);
+  $(campo).onkeydown = (e) => { if (e.key === 'Enter') $(campo).blur(); };
+}
+$('marcarIni').onclick = () => {
+  const t = $('video').currentTime;
+  // se o início novo passar do fim, empurra o fim junto
+  definirTrecho(t, Math.max(estado.trecho.fim, t + MIN_TRECHO), 'ini');
+};
+$('marcarFim').onclick = () => {
+  const t = $('video').currentTime;
+  definirTrecho(Math.min(estado.trecho.ini, t - MIN_TRECHO), t, 'fim');
+};
+$('tocarTrecho').onclick = () => {
+  const v = $('video');
+  estado.tocandoTrecho = true;
+  v.currentTime = estado.trecho.ini;
+  v.play();
+};
+$('video').addEventListener('pause', () => { estado.tocandoTrecho = false; });
+// cursor vermelho acompanha o vídeo; no modo "Tocar trecho" repete só a seleção
+function acompanhar() {
+  const v = $('video');
+  if (estado.total) $('cursorVideo').style.left = (v.currentTime / estado.total) * 100 + '%';
+  if (estado.tocandoTrecho && !v.paused && (v.currentTime >= estado.trecho.fim || v.currentTime < estado.trecho.ini - 0.3)) {
+    v.currentTime = estado.trecho.ini;
+  }
+  requestAnimationFrame(acompanhar);
+}
+requestAnimationFrame(acompanhar);
+
+/* ---------- Som ---------- */
+function trocarAba(aba) {
+  estado.aba = aba;
+  for (const b of $('abasSom').querySelectorAll('button')) b.classList.toggle('ativa', b.dataset.aba === aba);
+  for (const p of document.querySelectorAll('[data-painel]')) p.classList.toggle('oculto', p.dataset.painel !== aba);
+  atualizarBotoes();
+}
+for (const b of $('abasSom').querySelectorAll('button')) b.onclick = () => trocarAba(b.dataset.aba);
+
+zonaSoltar($('soltarSom'), $('arqSom'), async (arquivo) => {
+  $('soltarSom').innerHTML = '<strong>Enviando…</strong>';
+  try {
+    const info = await enviarArquivo(arquivo);
+    if (!info.temAudio) throw new Error('Esse arquivo não tem áudio.');
+    estado.som = info;
+    $('audioSom').src = URL.createObjectURL(arquivo);
+    $('inicioSom').max = Math.max(0, info.duracao - 0.5);
+    $('inicioSom').value = 0;
+    $('blocoSom').classList.remove('oculto');
+    $('soltarSom').innerHTML = '<strong>Trocar áudio</strong><br><span class="suave">' + arquivo.name + '</span>';
+  } catch (e) {
+    $('soltarSom').innerHTML = '<strong>Clique ou arraste um áudio</strong>';
+    mensagem('msgGerar', e.message);
+  }
+  atualizarRotulos(); atualizarBotoes();
+});
+
+let gravador = null, cronometro = null;
+$('btnGravar').onclick = async () => {
+  if (gravador && gravador.state === 'recording') { gravador.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const partes = [];
+    gravador = new MediaRecorder(stream);
+    gravador.ondataavailable = (e) => partes.push(e.data);
+    gravador.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      clearInterval(cronometro);
+      $('gravando').classList.add('oculto');
+      $('btnGravar').textContent = '🎙️ Gravar de novo';
+      const blob = new Blob(partes, { type: gravador.mimeType });
+      $('audioGravado').src = URL.createObjectURL(blob);
+      $('audioGravado').classList.remove('oculto');
+      const arquivo = new File([blob], 'gravacao.webm', { type: blob.type });
+      try { estado.gravacao = await enviarArquivo(arquivo); } catch (e) { mensagem('msgGerar', e.message); }
+      atualizarBotoes();
+    };
+    gravador.start();
+    let t = 0; $('tempoGrav').textContent = 0;
+    cronometro = setInterval(() => { $('tempoGrav').textContent = ++t; if (t >= 10) gravador.stop(); }, 1000);
+    $('gravando').classList.remove('oculto');
+    $('btnGravar').textContent = '⏹️ Parar';
+  } catch (e) {
+    mensagem('msgGerar', 'Não consegui acessar o microfone: ' + e.message);
+  }
+};
+
+/* ---------- Gerar / enviar ---------- */
+function somEscolhido() {
+  if (estado.aba === 'arquivo') return estado.som;
+  if (estado.aba === 'gravar') return estado.gravacao;
+  return null;
+}
+function atualizarBotoes() {
+  const temSom = estado.aba === 'video' ? estado.midia?.temAudio : Boolean(somEscolhido());
+  $('btnGerar').disabled = !estado.midia || !temSom;
+  $('btnGerar').title = !estado.midia ? 'Escolha um vídeo primeiro' : !temSom ? 'Escolha um som' : '';
+  $('btnEnviar').disabled = !estado.conectado || !estado.resultado;
+  $('btnEnviar').title = estado.conectado ? '' : 'Conecte o WhatsApp primeiro';
+}
+
+$('btnGerar').onclick = async () => {
+  $('btnGerar').disabled = true;
+  $('btnGerar').textContent = 'Gerando… (pode levar alguns segundos)';
+  mensagem('msgGerar', '');
+  try {
+    const som = somEscolhido();
+    const r = await api('/api/gerar', {
+      midiaId: estado.midia.id,
+      nome: estado.midia.nome,
+      inicio: estado.trecho.ini,
+      duracao: Math.round((estado.trecho.fim - estado.trecho.ini) * 10) / 10,
+      enquadramento: $('enquadramento').value,
+      recorte: recorteEhTudo() ? null : estado.recorte,
+      somId: som?.id,
+      inicioSom: estado.aba === 'arquivo' ? +$('inicioSom').value : 0,
+      duracaoSom: +$('duracaoSom').value || (estado.aba === 'gravar' ? Math.min(10, som?.duracao || 10) : estado.trecho.fim - estado.trecho.ini),
+      volume: +$('volume').value,
+      emoji: $('emoji').value, pacote: $('pacote').value, autor: $('autor').value,
+    });
+    mostrarResultado(r);
+    carregarLista();
+  } catch (e) {
+    mensagem('msgGerar', e.message);
+  }
+  $('btnGerar').textContent = 'Gerar figurinha';
+  atualizarBotoes();
+};
+
+function mostrarResultado(r) {
+  estado.resultado = r;
+  const base = `/biblioteca/${r.id}/`;
+  $('previaWebp').src = base + 'figurinha.webp?' + r.criadaEm;
+  $('previaSom').src = base + 'som.ogg?' + r.criadaEm;
+  $('chatWebp').src = base + 'figurinha.webp?' + r.criadaEm;
+  prepararChat();
+  $('baixarWebp').href = base + 'figurinha.webp?baixar';
+  $('baixarOgg').href = base + 'som.ogg?baixar';
+  $('infoResultado').textContent = `Figurinha ${r.kbFigurinha} KB · som ${r.segundosSom}s (${r.kbSom} KB)`;
+  $('resultado').classList.remove('oculto');
+  mensagem('msgEnviar', '');
+  atualizarBotoes();
+  $('resultado').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ---------- Editor de recorte ---------- */
+estado.recorte = { x: 0, y: 0, l: 1, a: 1 };
+estado.proporcao = 'livre';
+const MIN_CAIXA = 24; // px na tela
+function recorteEhTudo() {
+  const r = estado.recorte;
+  return r.x <= 0.001 && r.y <= 0.001 && r.l >= 0.999 && r.a >= 0.999;
+}
+function fonteVisual() {
+  return estado.midia?.ehImagem ? $('imagem') : $('video');
+}
+function ajustarCanvasRecorte() {
+  const { l, a } = estado.fonteDim || { l: 16, a: 9 };
+  const c = $('quadroRecorte');
+  const largura = Math.min(640, l);
+  c.width = Math.round(largura);
+  c.height = Math.round(largura * a / l);
+  if (estado.proporcao === 'quadrado') aplicarQuadrado();
+  desenharRecorte();
+}
+function desenharRecorte() {
+  const c = $('quadroRecorte'), ctx = c.getContext('2d');
+  const fonte = fonteVisual();
+  const pronto = estado.midia && (estado.midia.ehImagem ? fonte.complete && fonte.naturalWidth : fonte.readyState >= 2);
+  if (pronto) ctx.drawImage(fonte, 0, 0, c.width, c.height);
+  const r = estado.recorte;
+  const caixa = $('caixaRecorte').style;
+  caixa.left = r.x * 100 + '%'; caixa.top = r.y * 100 + '%';
+  caixa.width = r.l * 100 + '%'; caixa.height = r.a * 100 + '%';
+  // prévia: como o recorte vai ficar no quadrado 512x512, com o enquadramento escolhido
+  const p = $('previaRecorte'), pc = p.getContext('2d');
+  pc.clearRect(0, 0, p.width, p.height);
+  if (!pronto) return;
+  const sx = r.x * c.width, sy = r.y * c.height, sw = r.l * c.width, sh = r.a * c.height;
+  const T = p.width, modo = $('enquadramento').value;
+  if (modo === 'esticar') pc.drawImage(c, sx, sy, sw, sh, 0, 0, T, T);
+  else if (modo === 'cortar') {
+    const lado = Math.min(sw, sh);
+    pc.drawImage(c, sx + (sw - lado) / 2, sy + (sh - lado) / 2, lado, lado, 0, 0, T, T);
+  } else {
+    const esc = T / Math.max(sw, sh), dw = sw * esc, dh = sh * esc;
+    pc.drawImage(c, sx, sy, sw, sh, (T - dw) / 2, (T - dh) / 2, dw, dh);
+  }
+}
+$('enquadramento').addEventListener('change', desenharRecorte);
+$('video').addEventListener('seeked', desenharRecorte);
+$('video').addEventListener('loadeddata', () => {
+  const v = $('video');
+  if (v.videoWidth) estado.fonteDim = { l: v.videoWidth, a: v.videoHeight };
+  ajustarCanvasRecorte();
+});
+// enquanto o vídeo toca, o quadro do editor acompanha
+(function acompanharRecorte() {
+  if (estado.midia && !estado.midia.ehImagem && !$('video').paused) desenharRecorte();
+  requestAnimationFrame(acompanharRecorte);
+})();
+
+function caixaEmPx() {
+  const area = $('areaRecorte').getBoundingClientRect(), r = estado.recorte;
+  return { W: area.width, H: area.height, x: r.x * area.width, y: r.y * area.height, w: r.l * area.width, h: r.a * area.height };
+}
+function salvarCaixa(b, W, H) {
+  estado.recorte = { x: b.x / W, y: b.y / H, l: b.w / W, a: b.h / H };
+  desenharRecorte();
+}
+function aplicarQuadrado() {
+  // maior quadrado (em pixels reais) que cabe, centrado na caixa atual
+  const { l: FL, a: FA } = estado.fonteDim || { l: 1, a: 1 };
+  const r = estado.recorte;
+  const cx = (r.x + r.l / 2) * FL, cy = (r.y + r.a / 2) * FA;
+  let lado = Math.min(r.l * FL, r.a * FA);
+  lado = Math.min(lado, FL, FA);
+  const x = Math.min(Math.max(0, cx - lado / 2), FL - lado), y = Math.min(Math.max(0, cy - lado / 2), FA - lado);
+  estado.recorte = { x: x / FL, y: y / FA, l: lado / FL, a: lado / FA };
+}
+function definirProporcao(prop) {
+  estado.proporcao = prop;
+  for (const b of document.querySelectorAll('[data-prop]')) b.classList.toggle('ativa-prop', b.dataset.prop === prop);
+  if (prop === 'quadrado') {
+    // primeira vez a partir da imagem inteira: usa o maior quadrado central
+    aplicarQuadrado();
+  }
+  desenharRecorte();
+}
+for (const b of document.querySelectorAll('[data-prop]')) b.onclick = () => definirProporcao(b.dataset.prop);
+$('recorteTudo').onclick = () => {
+  estado.recorte = { x: 0, y: 0, l: 1, a: 1 };
+  if (estado.proporcao === 'quadrado') aplicarQuadrado();
+  desenharRecorte();
+};
+
+function redimensionar(p, px, py, ini, W, H) {
+  px = Math.min(Math.max(0, px), W); py = Math.min(Math.max(0, py), H);
+  let x0 = ini.x, y0 = ini.y, x1 = ini.x + ini.w, y1 = ini.y + ini.h;
+  if (p.includes('w')) x0 = Math.min(px, x1 - MIN_CAIXA);
+  if (p.includes('e')) x1 = Math.max(px, x0 + MIN_CAIXA);
+  if (p.includes('n')) y0 = Math.min(py, y1 - MIN_CAIXA);
+  if (p.includes('s')) y1 = Math.max(py, y0 + MIN_CAIXA);
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
+  if (estado.proporcao !== 'quadrado') return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+
+  // quadrado em pixels reais da fonte: na tela, largura/altura respeitam a proporção do quadro
+  const k = (estado.fonteDim.l / W) / (estado.fonteDim.a / H); // ≈1 (canvas mantém proporção)
+  const horiz = p.includes('e') || p.includes('w'), vert = p.includes('n') || p.includes('s');
+  let lado;
+  if (horiz && vert) lado = Math.max(x1 - x0, (y1 - y0) / k);
+  else if (horiz) lado = x1 - x0;
+  else lado = (y1 - y0) / k;
+  // espaço disponível a partir da âncora
+  const ancX = p.includes('w') ? ini.x + ini.w : ini.x, ancY = p.includes('n') ? ini.y + ini.h : ini.y;
+  const cx = ini.x + ini.w / 2, cy = ini.y + ini.h / 2;
+  const maxW = horiz ? (p.includes('w') ? ancX : W - ancX) : 2 * Math.min(cx, W - cx);
+  const maxH = vert ? (p.includes('n') ? ancY : H - ancY) : 2 * Math.min(cy, H - cy);
+  lado = Math.max(MIN_CAIXA, Math.min(lado, maxW, maxH / k));
+  const w = lado, h = lado * k;
+  const x = horiz ? (p.includes('w') ? ancX - w : ancX) : Math.min(Math.max(0, cx - w / 2), W - w);
+  const y = vert ? (p.includes('n') ? ancY - h : ancY) : Math.min(Math.max(0, cy - h / 2), H - h);
+  return { x, y, w, h };
+}
+
+$('areaRecorte').addEventListener('pointerdown', (e) => {
+  if (!estado.midia) return;
+  e.preventDefault();
+  const area = $('areaRecorte');
+  const ret = area.getBoundingClientRect();
+  const ini = caixaEmPx();
+  const { W, H } = ini;
+  const p0 = { x: e.clientX - ret.left, y: e.clientY - ret.top };
+  const puxador = e.target.dataset?.p;
+  const dentro = e.target === $('caixaRecorte') || puxador;
+  if (!dentro) {
+    // clicou fora: leva a caixa até lá (centro no ponto) e já começa a arrastar
+    ini.x = Math.min(Math.max(0, p0.x - ini.w / 2), W - ini.w);
+    ini.y = Math.min(Math.max(0, p0.y - ini.h / 2), H - ini.h);
+    salvarCaixa(ini, W, H);
+  }
+  area.setPointerCapture(e.pointerId);
+  const mover = (ev) => {
+    const px = ev.clientX - ret.left, py = ev.clientY - ret.top;
+    if (puxador) salvarCaixa(redimensionar(puxador, px, py, ini, W, H), W, H);
+    else salvarCaixa({
+      x: Math.min(Math.max(0, ini.x + px - p0.x), W - ini.w),
+      y: Math.min(Math.max(0, ini.y + py - p0.y), H - ini.h),
+      w: ini.w, h: ini.h,
+    }, W, H);
+  };
+  const soltar = () => { area.removeEventListener('pointermove', mover); area.removeEventListener('pointerup', soltar); };
+  area.addEventListener('pointermove', mover);
+  area.addEventListener('pointerup', soltar);
+});
+
+/* ---------- Prévia no chat ---------- */
+for (const b of $('abasPrevia').querySelectorAll('button')) {
+  b.onclick = () => {
+    for (const x of $('abasPrevia').querySelectorAll('button')) x.classList.toggle('ativa', x === b);
+    for (const p of document.querySelectorAll('[data-painel-previa]')) p.classList.toggle('oculto', p.dataset.painelPrevia !== b.dataset.previa);
+  };
+}
+function prepararChat() {
+  const agora = new Date();
+  for (const el of document.querySelectorAll('[data-hora]')) {
+    const d = new Date(agora.getTime() + Number(el.dataset.hora) * 60000);
+    el.textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  const nome = (document.getElementById('txtConta')?.textContent || '').replace(/^✔\s*/, '').split('·')[0].trim();
+  $('chatNome').textContent = nome ? `${nome} (você)` : 'Você';
+  $('chatAvatar').textContent = (nome || 'V').charAt(0).toUpperCase();
+}
+// como no WhatsApp, o som toca pelo ícone de alto-falante
+$('chatSom').onclick = () => {
+  const a = $('previaSom');
+  if (!a.paused) { a.pause(); return; }
+  a.currentTime = 0;
+  a.play();
+};
+$('previaSom').addEventListener('play', () => { $('chatSom').textContent = '⏸'; });
+$('previaSom').addEventListener('pause', () => { $('chatSom').textContent = '🔊'; });
+$('previaSom').addEventListener('ended', () => { $('chatSom').textContent = '🔊'; });
+
+$('btnEnviar').onclick = async () => {
+  if (!estado.resultado) return;
+  $('btnEnviar').disabled = true;
+  $('btnEnviar').textContent = 'Enviando…';
+  try {
+    const r = await api('/api/enviar', { id: estado.resultado.id, numero: $('numero').value });
+    mensagem('msgEnviar', `✔ Enviada para +${r.para}! Abra o WhatsApp no celular, toque e segure a figurinha › Favoritar.`, 'ok');
+  } catch (e) {
+    mensagem('msgEnviar', e.message);
+  }
+  $('btnEnviar').textContent = '📲 Enviar para o WhatsApp';
+  atualizarBotoes();
+};
+
+/* ---------- Biblioteca ---------- */
+async function carregarLista() {
+  const itens = await api('/api/biblioteca').catch(() => []);
+  $('listaVazia').classList.toggle('oculto', itens.length > 0);
+  $('lista').innerHTML = '';
+  for (const it of itens) {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `<img src="/biblioteca/${it.id}/figurinha.webp" alt=""><div class="mini"><button class="sec" data-a="usar">Abrir</button><button class="perigo" data-a="apagar">✕</button></div>`;
+    d.querySelector('[data-a=usar]').onclick = () => mostrarResultado(it);
+    cliqueDuplo(d.querySelector('[data-a=apagar]'), 'Apagar?', async () => { await api('/api/apagar', { id: it.id }); carregarLista(); });
+    $('lista').appendChild(d);
+  }
+}
+carregarLista();
+</script>
+</body>
+</html>

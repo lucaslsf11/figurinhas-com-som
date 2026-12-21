@@ -1,0 +1,27 @@
+{
+  "name": "figurinhas-com-som",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cria figurinhas de vídeo com áudio (sound stickers) do WhatsApp e envia para o seu próprio chat",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node src/selftest.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "baileys": "7.2.4",
+    "ffmpeg-static": "^5.3.0",
+    "node-webpmux": "^3.2.1",
+    "pino": "^9.7.0",
+    "protobufjs": "^7.5.0",
+    "qrcode": "^1.5.4"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true
+  }
+}
